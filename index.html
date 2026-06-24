@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Nexus CRM</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#07050f;
+    --sidebar-bg:rgba(255,255,255,0.025);
+    --card:rgba(255,255,255,0.04);
+    --card-hover:rgba(255,255,255,0.07);
+    --border:rgba(255,255,255,0.08);
+    --border-light:rgba(255,255,255,0.05);
+    --accent:#8b5cf6;
+    --accent-2:#a78bfa;
+    --accent-glow:rgba(139,92,246,0.25);
+    --accent-dim:rgba(139,92,246,0.12);
+    --text:#f1eeff;
+    --text-mid:#9b8fbb;
+    --text-lo:#4a4060;
+    --danger:#f87171;
+    --danger-dim:rgba(248,113,113,0.12);
+    --success:#34d399;
+    --warn:#fbbf24;
+    --radius:10px;
+    --radius-lg:16px;
+    --shadow:0 8px 32px rgba(0,0,0,0.4);
+  }
+  html,body{height:100%;overflow:hidden}
+  body{
+    font-family:'Outfit',sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    background-image:
+      radial-gradient(ellipse 60% 50% at 0% 0%,rgba(88,28,235,0.22) 0%,transparent 60%),
+      radial-gradient(ellipse 40% 40% at 100% 100%,rgba(139,92,246,0.14) 0%,transparent 55%);
+  }
+  #root{height:100%;display:flex}
+
+  /* Scrollbar */
+  ::-webkit-scrollbar{width:4px}
+  ::-webkit-scrollbar-track{background:transparent}
+  ::-webkit-scrollbar-thumb{background:rgba(139,92,246,0.3);border-radius:2px}
+
+  /* Sidebar */
+  .sidebar{
+    width:240px;flex-shrink:0;
+    background:var(--sidebar-bg);
+    border-right:1px solid var(--border);
+    display:flex;flex-direction:column;
+    height:100%;overflow:hidden;
+    backdrop-filter:blur(20px);
+  }
+  .sidebar-header{
+    padding:22px 18px 14px;
+    border-bottom:1px solid var(--border-light);
+  }
+  .logo{
+    font-size:1.15rem;font-weight:700;letter-spacing:-0.02em;
+    background:linear-gradient(135deg,#c4b5fd,#8b5cf6);
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  }
+  .logo-sub{font-size:0.62rem;color:var(--text-lo);letter-spacing:0.12em;text-transform:uppercase;margin-top:1px}
+  .sidebar-section-label{
+    font-size:0.6rem;font-weight:600;letter-spacing:0.15em;text-transform:uppercase;
+    color:var(--text-lo);padding:14px 18px 6px;
+  }
+  .company-list{flex:1;overflow-y:auto;padding:0 10px 10px}
+  .company-item{
+    display:flex;align-items:center;gap:9px;
+    padding:9px 10px;border-radius:var(--radius);
+    cursor:pointer;transition:all 0.15s ease;
+    font-size:0.82rem;font-weight:400;color:var(--text-mid);
+    margin-bottom:2px;
+  }
+  .company-item:hover{background:var(--card);color:var(--text)}
+  .company-item.active{background:var(--accent-dim);color:var(--accent-2);border:1px solid rgba(139,92,246,0.2)}
+  .company-item .co-dot{
+    width:6px;height:6px;border-radius:50%;
+    background:var(--accent);flex-shrink:0;opacity:0.5;
+  }
+  .company-item.active .co-dot{opacity:1}
+  .company-item .co-name{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sidebar-footer{padding:12px 10px;border-top:1px solid var(--border-light)}
+  .btn-add-company{
+    width:100%;padding:9px 12px;
+    background:var(--accent-dim);border:1px solid rgba(139,92,246,0.25);
+    border-radius:var(--radius);color:var(--accent-2);
+    font-family:'Outfit',sans-serif;font-size:0.8rem;font-weight:500;
+    cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;
+    transition:all 0.15s ease;
+  }
+  .btn-add-company:hover{background:rgba(139,92,246,0.2);border-color:rgba(139,92,246,0.4)}
+
+  /* Main */
+  .main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+  .topbar{
+    padding:16px 28px;border-bottom:1px solid var(--border-light);
+    display:flex;align-items:center;justify-content:space-between;flex-shrink:0;
+  }
+  .topbar-title{font-size:1rem;font-weight:600;color:var(--text)}
+  .topbar-sub{font-size:0.72rem;color:var(--text-lo);margin-top:1px}
+  .main-content{flex:1;overflow-y:auto;padding:24px 28px;display:flex;flex-direction:column;gap:20px}
+
+  /* Empty state */
+  .empty-state{
+    flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:10px;color:var(--text-lo);text-align:center;padding:60px 20px;
+  }
+  .empty-icon{font-size:2.5rem;opacity:0.3;margin-bottom:4px}
+  .empty-title{font-size:0.9rem;font-weight:500;color:var(--text-mid)}
+  .empty-sub{font-size:0.75rem;max-width:220px;line-height:1.5}
+
+  /* Section */
+  .section{display:flex;flex-direction:column;gap:12px}
+  .section-header{
+    display:flex;align-items:center;justify-content:space-between;
+    padding-bottom:4px;
+  }
+  .section-title{
+    font-size:0.68rem;font-weight:600;letter-spacing:0.12em;
+    text-transform:uppercase;color:var(--text-lo);
+    display:flex;align-items:center;gap:7px;
+  }
+  .section-title::before{
+    content:'';display:block;width:3px;height:12px;
+    background:var(--accent);border-radius:2px;opacity:0.7;
+  }
+  .count-badge{
+    font-family:'JetBrains Mono',monospace;font-size:0.65rem;
+    background:var(--accent-dim);color:var(--accent-2);
+    padding:1px 7px;border-radius:99px;border:1px solid rgba(139,92,246,0.2);
+  }
+
+  /* Card */
+  .card{
+    background:var(--card);border:1px solid var(--border);
+    border-radius:var(--radius-lg);padding:16px 18px;
+    transition:border-color 0.15s ease;
+  }
+  .card:hover{border-color:rgba(255,255,255,0.13)}
+
+  /* Company detail card */
+  .company-detail{
+    display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;
+  }
+  .detail-item label{
+    font-size:0.6rem;letter-spacing:0.1em;text-transform:uppercase;
+    color:var(--text-lo);display:block;margin-bottom:3px;
+  }
+  .detail-item span{font-size:0.85rem;color:var(--text);font-weight:400}
+  .detail-item a{color:var(--accent-2);text-decoration:none;font-size:0.85rem}
+  .detail-item a:hover{text-decoration:underline}
+
+  /* Contact card */
+  .contact-card{
+    display:flex;align-items:center;gap:12px;
+    background:var(--card);border:1px solid var(--border);
+    border-radius:var(--radius-lg);padding:14px 16px;
+    transition:all 0.15s ease;
+  }
+  .contact-card:hover{border-color:rgba(255,255,255,0.13)}
+  .avatar{
+    width:34px;height:34px;border-radius:50%;
+    background:linear-gradient(135deg,rgba(139,92,246,0.4),rgba(167,139,250,0.2));
+    border:1px solid rgba(139,92,246,0.3);
+    display:flex;align-items:center;justify-content:center;
+    font-size:0.75rem;font-weight:600;color:var(--accent-2);flex-shrink:0;
+  }
+  .contact-info{flex:1}
+  .contact-name{font-size:0.85rem;font-weight:500;color:var(--text)}
+  .contact-meta{font-size:0.72rem;color:var(--text-mid);margin-top:1px}
+
+  /* Item rows */
+  .item-row{
+    display:flex;align-items:flex-start;gap:12px;
+    padding:12px 0;border-bottom:1px solid var(--border-light);
+  }
+  .item-row:last-child{border-bottom:none;padding-bottom:0}
+  .item-icon{
+    width:28px;height:28px;border-radius:7px;
+    display:flex;align-items:center;justify-content:center;
+    font-size:0.8rem;flex-shrink:0;margin-top:1px;
+  }
+  .icon-note{background:rgba(59,130,246,0.12);color:#93c5fd}
+  .icon-task{background:rgba(251,191,36,0.1);color:var(--warn)}
+  .icon-deal{background:rgba(52,211,153,0.1);color:var(--success)}
+  .item-body{flex:1}
+  .item-title{font-size:0.83rem;color:var(--text);font-weight:400;line-height:1.4}
+  .item-meta{font-size:0.7rem;color:var(--text-lo);margin-top:3px;font-family:'JetBrains Mono',monospace}
+
+  .deal-amount{
+    font-family:'JetBrains Mono',monospace;font-size:0.78rem;
+    color:var(--success);font-weight:500;flex-shrink:0;margin-top:2px;
+  }
+  .status-pill{
+    font-size:0.62rem;font-weight:500;letter-spacing:0.05em;text-transform:uppercase;
+    padding:2px 8px;border-radius:99px;flex-shrink:0;align-self:flex-start;margin-top:3px;
+  }
+  .pill-open{background:rgba(251,191,36,0.1);color:var(--warn);border:1px solid rgba(251,191,36,0.2)}
+  .pill-won{background:rgba(52,211,153,0.1);color:var(--success);border:1px solid rgba(52,211,153,0.2)}
+  .pill-lost{background:var(--danger-dim);color:var(--danger);border:1px solid rgba(248,113,113,0.2)}
+  .pill-pending{background:rgba(139,92,246,0.1);color:var(--accent-2);border:1px solid rgba(139,92,246,0.2)}
+  .pill-done{background:rgba(52,211,153,0.08);color:var(--success);border:1px solid rgba(52,211,153,0.15)}
+
+  /* Buttons */
+  .btn{
+    font-family:'Outfit',sans-serif;font-weight:500;
+    border:none;border-radius:8px;cursor:pointer;
+    display:inline-flex;align-items:center;gap:5px;
+    transition:all 0.15s ease;font-size:0.78rem;padding:7px 14px;
+  }
+  .btn:active{transform:scale(0.97)}
+  .btn-primary{background:var(--accent);color:#fff;box-shadow:0 2px 12px var(--accent-glow)}
+  .btn-primary:hover{background:#7c3aed;box-shadow:0 4px 18px rgba(139,92,246,0.4)}
+  .btn-ghost{background:var(--card);color:var(--text-mid);border:1px solid var(--border)}
+  .btn-ghost:hover{background:var(--card-hover);color:var(--text)}
+  .btn-danger{background:var(--danger-dim);color:var(--danger);border:1px solid rgba(248,113,113,0.2)}
+  .btn-danger:hover{background:rgba(248,113,113,0.2)}
+  .btn-sm{font-size:0.72rem;padding:5px 11px}
+
+  /* Modal */
+  .modal-overlay{
+    position:fixed;inset:0;background:rgba(0,0,0,0.65);backdrop-filter:blur(6px);
+    display:flex;align-items:center;justify-content:center;z-index:100;
+    animation:fadeIn 0.15s ease;
+  }
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+  .modal{
+    background:#120e1f;border:1px solid var(--border);border-radius:var(--radius-lg);
+    padding:24px;width:100%;max-width:420px;
+    box-shadow:0 24px 64px rgba(0,0,0,0.6),0 0 0 1px rgba(139,92,246,0.1);
+    animation:slideUp 0.2s ease;
+  }
+  @keyframes slideUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+  .modal-title{font-size:0.95rem;font-weight:600;margin-bottom:18px;color:var(--text)}
+  .modal-footer{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
+
+  /* Form */
+  .form-group{display:flex;flex-direction:column;gap:6px;margin-bottom:13px}
+  .form-group:last-of-type{margin-bottom:0}
+  .form-label{font-size:0.68rem;font-weight:500;letter-spacing:0.08em;text-transform:uppercase;color:var(--text-mid)}
+  .form-input{
+    background:rgba(255,255,255,0.05);border:1px solid var(--border);
+    border-radius:8px;padding:9px 12px;color:var(--text);
+    font-family:'Outfit',sans-serif;font-size:0.85rem;outline:none;
+    transition:border-color 0.15s ease,box-shadow 0.15s ease;width:100%;
+  }
+  .form-input:focus{border-color:rgba(139,92,246,0.5);box-shadow:0 0 0 3px rgba(139,92,246,0.1)}
+  .form-input::placeholder{color:var(--text-lo)}
+  .form-input.err{border-color:var(--danger);box-shadow:0 0 0 3px var(--danger-dim)}
+  select.form-input option{background:#120e1f}
+  textarea.form-input{resize:vertical;min-height:72px}
+
+  /* Toast */
+  .toast{
+    position:fixed;bottom:24px;right:24px;z-index:200;
+    background:#1a1430;border:1px solid var(--border);border-radius:10px;
+    padding:12px 18px;font-size:0.8rem;color:var(--text);
+    box-shadow:0 8px 32px rgba(0,0,0,0.5);
+    display:flex;align-items:center;gap:8px;
+    animation:toastIn 0.25s ease;max-width:280px;
+  }
+  @keyframes toastIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+  .toast.success{border-color:rgba(52,211,153,0.3);color:var(--success)}
+  .toast.error{border-color:rgba(248,113,113,0.3);color:var(--danger)}
+
+  /* Loader */
+  .spin{
+    display:inline-block;width:14px;height:14px;border:2px solid var(--border);
+    border-top-color:var(--accent);border-radius:50%;animation:spin 0.6s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* Grid helpers */
+  .contacts-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:700px){.contacts-grid{grid-template-columns:1fr}.company-detail{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useEffect, useCallback, useRef } = React;
+
+const BASE = 'http://localhost:3000';
+
+// ── API ──────────────────────────────────────────────────────────────
+const api = {
+  get: (path) => fetch(BASE + path).then(r => { if(!r.ok) throw new Error(r.status); return r.json(); }),
+  post: (path, body) => fetch(BASE + path, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body) }).then(r => { if(!r.ok) throw new Error(r.status); return r.json(); }),
+  put: (path, body) => fetch(BASE + path, { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body) }).then(r => { if(!r.ok) throw new Error(r.status); return r.json(); }),
+  del: (path) => fetch(BASE + path, { method:'DELETE' }).then(r => { if(!r.ok) throw new Error(r.status); }),
+};
+
+// ── Helpers ──────────────────────────────────────────────────────────
+function initials(name='') {
+  return name.split(' ').slice(0,2).map(w=>w[0]?.toUpperCase()||'').join('');
+}
+function fmt(dateStr) {
+  if(!dateStr) return '';
+  return new Date(dateStr).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+}
+function currency(v) {
+  if(!v && v!==0) return '';
+  return '$'+Number(v).toLocaleString();
+}
+
+// ── Toast ─────────────────────────────────────────────────────────────
+function useToast() {
+  const [toast, setToast] = useState(null);
+  const timer = useRef();
+  const show = useCallback((msg, type='success') => {
+    clearTimeout(timer.current);
+    setToast({ msg, type });
+    timer.current = setTimeout(() => setToast(null), 3000);
+  }, []);
+  return { toast, show };
+}
+
+function Toast({ toast }) {
+  if (!toast) return null;
+  const icon = toast.type === 'success' ? '✓' : '✕';
+  return <div className={`toast ${toast.type}`}><span>{icon}</span>{toast.msg}</div>;
+}
+
+// ── Modal ─────────────────────────────────────────────────────────────
+function Modal({ title, onClose, onSubmit, submitting, children }) {
+  return (
+    <div className="modal-overlay" onClick={e => e.target===e.currentTarget && onClose()}>
+      <div className="modal">
+        <div className="modal-title">{title}</div>
+        {children}
+        <div className="modal-footer">
+          <button className="btn btn-ghost" onClick={onClose}>Cancel</button>
+          <button className="btn btn-primary" onClick={onSubmit} disabled={submitting}>
+            {submitting ? <><span className="spin"/>&nbsp;Saving…</> : 'Save'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── useForm ───────────────────────────────────────────────────────────
+function useForm(initial) {
+  const [form, setForm] = useState(initial);
+  const [errors, setErrors] = useState({});
+  const set = (k, v) => { setForm(f => ({...f, [k]:v})); setErrors(e => ({...e, [k]:''})); };
+  const reset = () => { setForm(initial); setErrors({}); };
+  const validate = (rules) => {
+    const errs = {};
+    for (const [k, msg] of Object.entries(rules)) {
+      if (!form[k] || !String(form[k]).trim()) errs[k] = msg;
+    }
+    setErrors(errs);
+    return Object.keys(errs).length === 0;
+  };
+  return { form, set, errors, validate, reset };
+}
+
+function Field({ label, error, children }) {
+  return (
+    <div className="form-group">
+      <label className="form-label">{label}</label>
+      {children}
+      {error && <span style={{fontSize:'0.67rem',color:'var(--danger)'}}>{error}</span>}
+    </div>
+  );
+}
+
+// ── Company Form ──────────────────────────────────────────────────────
+function CompanyModal({ onClose, onSaved, toast }) {
+  const { form, set, errors, validate } = useForm({ name:'', industry:'', website:'', phone:'' });
+  const [saving, setSaving] = useState(false);
+
+  async function submit() {
+    if (!validate({ name: 'Company name is required' })) return;
+    setSaving(true);
+    try {
+      const result = await api.post('/api/companies', form);
+      toast.show('Company added');
+      onSaved(result);
+    } catch { toast.show('Failed to save company', 'error'); }
+    finally { setSaving(false); }
+  }
+
+  return (
+    <Modal title="Add Company" onClose={onClose} onSubmit={submit} submitting={saving}>
+      <Field label="Company Name *" error={errors.name}>
+        <input className={`form-input${errors.name?' err':''}`} placeholder="Acme Corp" value={form.name} onChange={e=>set('name',e.target.value)}/>
+      </Field>
+      <Field label="Industry" error={errors.industry}>
+        <input className="form-input" placeholder="SaaS, Fintech…" value={form.industry} onChange={e=>set('industry',e.target.value)}/>
+      </Field>
+      <Field label="Website">
+        <input className="form-input" placeholder="https://acme.com" value={form.website} onChange={e=>set('website',e.target.value)}/>
+      </Field>
+      <Field label="Phone">
+        <input className="form-input" placeholder="+1 555-0100" value={form.phone} onChange={e=>set('phone',e.target.value)}/>
+      </Field>
+    </Modal>
+  );
+}
+
+// ── Contact Form ──────────────────────────────────────────────────────
+function ContactModal({ companyId, onClose, onSaved, toast }) {
+  const { form, set, errors, validate } = useForm({ name:'', email:'', title:'', phone:'' });
+  const [saving, setSaving] = useState(false);
+
+  async function submit() {
+    if (!validate({ name:'Name required', email:'Email required' })) return;
+    setSaving(true);
+    try {
+      const names = form.name.trim().split(' ');
+
+const payload = {
+  first_name: names[0],
+  last_name: names.slice(1).join(' ') || '',
+  email: form.email,
+  phone: form.phone,
+  company_id: companyId
+};
+
+const result = await api.post('/api/contacts', payload);
+      toast.show('Contact added');
+      onSaved(result);
+    } catch { toast.show('Failed to save contact', 'error'); }
+    finally { setSaving(false); }
+  }
+
+  return (
+    <Modal title="Add Contact" onClose={onClose} onSubmit={submit} submitting={saving}>
+      <Field label="Full Name *" error={errors.name}>
+        <input className={`form-input${errors.name?' err':''}`} placeholder="Jane Smith" value={form.name} onChange={e=>set('name',e.target.value)}/>
+      </Field>
+      <Field label="Email *" error={errors.email}>
+        <input className={`form-input${errors.email?' err':''}`} placeholder="jane@acme.com" value={form.email} onChange={e=>set('email',e.target.value)}/>
+      </Field>
+      <Field label="Job Title">
+        <input className="form-input" placeholder="VP of Sales" value={form.title} onChange={e=>set('title',e.target.value)}/>
+      </Field>
+      <Field label="Phone">
+        <input className="form-input" placeholder="+1 555-0101" value={form.phone} onChange={e=>set('phone',e.target.value)}/>
+      </Field>
+    </Modal>
+  );
+}
+
+// ── Interaction Form ──────────────────────────────────────────────────
+function InteractionModal({ companyId, contacts, onClose, onSaved, toast }) {
+  const { form, set, errors, validate } = useForm({ type:'call', note:'', date: new Date().toISOString().slice(0,10), contactId:'' });
+  const [saving, setSaving] = useState(false);
+
+  async function submit() {
+    if (!validate({ note: 'Note is required' })) return;
+    setSaving(true);
+    try {
+      const payload = {
+  type: form.type.toLowerCase(),
+  notes: form.note,
+  interaction_date: form.date,
+  contact_id: Number(form.contactId)
+};
+
+const result = await api.post('/api/interactions', payload);
+      toast.show('Interaction logged');
+      onSaved(result);
+    } catch { toast.show('Failed to save', 'error'); }
+    finally { setSaving(false); }
+  }
+
+  return (
+    <Modal title="Log Interaction" onClose={onClose} onSubmit={submit} submitting={saving}>
+      <Field label="Type">
+        <select className="form-input" value={form.type} onChange={e=>set('type',e.target.value)}>
+          <option value="call">📞 Call</option>
+          <option value="email">✉️ Email</option>
+          <option value="meeting">🤝 Meeting</option>
+          <option value="note">📝 Note</option>
+        </select>
+      </Field>
+      <Field label="Contact">
+        <select className="form-input" value={form.contactId} onChange={e=>set('contactId',e.target.value)}>
+          <option value="">— Select contact —</option>
+          {contacts.map(c => (
+  <option key={c.id} value={c.id}>
+    {c.first_name} {c.last_name}
+  </option>
+))}
+        </select>
+      </Field>
+      <Field label="Date">
+        <input className="form-input" type="date" value={form.date} onChange={e=>set('date',e.target.value)}/>
+      </Field>
+      <Field label="Notes *" error={errors.note}>
+        <textarea className={`form-input${errors.note?' err':''}`} placeholder="What happened…" value={form.note} onChange={e=>set('note',e.target.value)}/>
+      </Field>
+    </Modal>
+  );
+}
+
+// ── Task Form ─────────────────────────────────────────────────────────
+function TaskModal({ companyId, contacts, onClose, onSaved, toast }) {
+  const { form, set, errors, validate } = useForm({ title:'', dueDate:'',  contactId:'', status:'pending' });
+  const [saving, setSaving] = useState(false);
+
+  async function submit() {
+    if (!validate({ title: 'Task title is required' })) return;
+    setSaving(true);
+    try {
+      const payload = {
+  title: form.title,
+
+  due_date: new Date(form.dueDate)
+    .toISOString()
+    .split('T')[0],
+
+  status: 'pending',
+
+  contact_id: form.contactId
+    ? Number(form.contactId)
+    : null,
+
+  assigned_to: form.contactId
+    ? Number(form.contactId)
+    : null,
+
+  company_id: companyId,
+};
+
+const result = await api.post('/api/tasks', payload);
+      toast.show('Task created');
+      onSaved(result);
+    } catch { toast.show('Failed to save', 'error'); }
+    finally { setSaving(false); }
+  }
+
+  return (
+    <Modal title="Add Task" onClose={onClose} onSubmit={submit} submitting={saving}>
+      <Field label="Task Title *" error={errors.title}>
+        <input className={`form-input${errors.title?' err':''}`} placeholder="Follow up on proposal" value={form.title} onChange={e=>set('title',e.target.value)}/>
+      </Field>
+      <Field label="Due Date">
+        <input className="form-input" type="date" value={form.dueDate} onChange={e=>set('dueDate',e.target.value)}/>
+      </Field>
+      <Field label="Priority">
+        <select className="form-input" value={form.priority} onChange={e=>set('priority',e.target.value)}>
+          <option value="low">Low</option>
+          <option value="medium">Medium</option>
+          <option value="high">High</option>
+        </select>
+      </Field>
+      <Field label="Assign to Contact">
+        <select className="form-input" value={form.contactId} onChange={e=>set('contactId',e.target.value)}>
+          <option value="">— None —</option>
+          {contacts.map(c => (
+  <option key={c.id} value={c.id}>
+    {c.first_name} {c.last_name}
+  </option>
+))}
+        </select>
+      </Field>
+    </Modal>
+  );
+}
+
+// ── Deal Form ─────────────────────────────────────────────────────────
+function DealModal({ companyId, onClose, onSaved, toast }) {
+  const { form, set, errors, validate } = useForm({ title:'', value:'', stage:'prospecting', closeDate:'', status:'open' });
+  const [saving, setSaving] = useState(false);
+
+  async function submit() {
+    if (!validate({ title:'Deal title required' })) return;
+    setSaving(true);
+    try {
+      const result = await api.post('/api/deals', { ...form, companyId, value: Number(form.value)||0 });
+      toast.show('Deal created');
+      onSaved(result);
+    } catch { toast.show('Failed to save', 'error'); }
+    finally { setSaving(false); }
+  }
+
+  return (
+    <Modal title="Add Deal" onClose={onClose} onSubmit={submit} submitting={saving}>
+      <Field label="Deal Title *" error={errors.title}>
+        <input className={`form-input${errors.title?' err':''}`} placeholder="Enterprise License" value={form.title} onChange={e=>set('title',e.target.value)}/>
+      </Field>
+      <Field label="Value ($)">
+        <input className="form-input" type="number" placeholder="50000" value={form.value} onChange={e=>set('value',e.target.value)}/>
+      </Field>
+      <Field label="Stage">
+        <select className="form-input" value={form.stage} onChange={e=>set('stage',e.target.value)}>
+          <option value="prospecting">Prospecting</option>
+          <option value="qualification">Qualification</option>
+          <option value="proposal">Proposal</option>
+          <option value="negotiation">Negotiation</option>
+          <option value="closed">Closed</option>
+        </select>
+      </Field>
+      <Field label="Status">
+        <select className="form-input" value={form.status} onChange={e=>set('status',e.target.value)}>
+          <option value="open">Open</option>
+          <option value="won">Won</option>
+          <option value="lost">Lost</option>
+        </select>
+      </Field>
+      <Field label="Expected Close Date">
+        <input className="form-input" type="date" value={form.closeDate} onChange={e=>set('closeDate',e.target.value)}/>
+      </Field>
+    </Modal>
+  );
+}
+
+// ── Company Panel ─────────────────────────────────────────────────────
+function CompanyPanel({ company, toast }) {
+  const [contacts, setContacts] = useState([]);
+  const [interactions, setInteractions] = useState([]);
+  const [tasks, setTasks] = useState([]);
+  const [deals, setDeals] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [modal, setModal] = useState(null);
+
+  const loadAll = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [c, i, t, d] = await Promise.all([
+        api.get(`/api/contacts?companyId=${company.id}`),
+        api.get(`/api/interactions?companyId=${company.id}`),
+        api.get(`/api/tasks?companyId=${company.id}`),
+        api.get(`/api/deals?companyId=${company.id}`),
+      ]);
+      setContacts(c); setInteractions(i); setTasks(t); setDeals(d);
+    } catch {
+      // API might not support query params — fallback to full list & filter
+      try {
+        const [c, i, t, d] = await Promise.all([
+          api.get('/api/contacts'), api.get('/interactions'), api.get('/tasks'), api.get('/deals')
+        ]);
+        setContacts(c.filter(x=>String(x.companyId)===String(company.id)));
+        setInteractions(i.filter(x=>String(x.companyId)===String(company.id)));
+        setTasks(t.filter(x=>String(x.companyId)===String(company.id)));
+        setDeals(d.filter(x=>String(x.companyId)===String(company.id)));
+      } catch { toast.show('Failed to load data','error'); }
+    } finally { setLoading(false); }
+  }, [company.id]);
+
+  useEffect(() => { loadAll(); }, [loadAll]);
+
+  const typeIcon = { call:'📞', email:'✉️', meeting:'🤝', note:'📝' };
+  const priorityColor = { low:'var(--text-lo)', medium:'var(--warn)', high:'var(--danger)' };
+
+  return (
+    <div className="main-content">
+      {/* Company details */}
+      <div className="section">
+        <div className="section-header">
+          <span className="section-title">Company Details</span>
+        </div>
+        <div className="card">
+          <div className="company-detail">
+            <div className="detail-item"><label>Industry</label><span>{company.industry||'—'}</span></div>
+            <div className="detail-item"><label>Phone</label><span>{company.phone||'—'}</span></div>
+            <div className="detail-item"><label>Website</label>
+              {company.website
+                ? <a href={company.website} target="_blank" rel="noreferrer">{company.website.replace(/^https?:\/\//,'')}</a>
+                : <span>—</span>}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {loading && <div style={{textAlign:'center',padding:'32px',color:'var(--text-lo)'}}>
+        <span className="spin" style={{width:20,height:20,borderWidth:2}}/>&nbsp;&nbsp;Loading…
+      </div>}
+
+      {!loading && <>
+        {/* Contacts */}
+        <div className="section">
+          <div className="section-header">
+            <span className="section-title">Contacts <span className="count-badge">{contacts.length}</span></span>
+            <button className="btn btn-ghost btn-sm" onClick={()=>setModal('contact')}>+ Add Contact</button>
+          </div>
+          {contacts.length === 0
+            ? <EmptyCard icon="👤" text="No contacts yet"/>
+            : <div className="contacts-grid">
+                {contacts.map(c => (
+                  <div className="contact-card" key={c.id}>
+                    <div className="avatar">
+                    {initials(`${c.first_name} ${c.last_name}`)}
+                    </div>
+                    <div className="contact-info">
+                      <div className="contact-name">
+                        {c.first_name} {c.last_name}
+                      </div>
+                      <div className="contact-meta">{c.title && <>{c.title} · </>}{c.email}</div>
+                    </div>
+                    <button
+  className="danger-btn"
+  onClick={async () => {
+    try {
+      await api.del(`/api/interactions/${item.id}`);
+
+      setInteractions(prev =>
+        prev.filter(x => x.id !== item.id)
+      );
+
+      toast.show('Interaction deleted');
+
+    } catch {
+      toast.show('Delete failed', 'error');
+    }
+  }}
+>
+  Delete
+</button>
+                  </div>
+                  
+                ))}
+              </div>
+          }
+        </div>
+
+        {/* Interactions */}
+        <div className="section">
+          <div className="section-header">
+            <span className="section-title">Interactions <span className="count-badge">{interactions.length}</span></span>
+            <button className="btn btn-ghost btn-sm" onClick={()=>setModal('interaction')}>+ Log</button>
+          </div>
+          {interactions.length === 0
+            ? <EmptyCard icon="💬" text="No interactions logged"/>
+            : <div className="card">
+                {interactions.slice().reverse().map(item => (
+                  <div className="item-row" key={item.id}>
+                    <div className="item-icon icon-note">{typeIcon[item.type]||'📝'}</div>
+                    <div className="item-body">
+                      <div className="item-title">
+                        {item.notes}
+                      </div>
+                      <div className="item-meta">
+                        {item.type?.toUpperCase()} · 
+                        {item.first_name} {item.last_name} · 
+                        {fmt(item.interaction_date)}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+          }
+        </div>
+
+        {/* Tasks */}
+        <div className="section">
+          <div className="section-header">
+            <span className="section-title">Tasks <span className="count-badge">{tasks.length}</span></span>
+            <button className="btn btn-ghost btn-sm" onClick={()=>setModal('task')}>+ Add Task</button>
+          </div>
+          {tasks.length === 0
+            ? <EmptyCard icon="✅" text="No tasks yet"/>
+            : <div className="card">
+                {tasks.map(item => (
+                  <div className="item-row" key={item.id}>
+                    <div className="item-icon icon-task">☑</div>
+                    <div className="item-body">
+                      <div className="item-title">{item.title}</div>
+                      <div className="item-meta">
+                        {item.dueDate && <>Due {fmt(item.dueDate)} · </>}
+                        <span style={{color:priorityColor[item.priority]}}>{item.priority?.toUpperCase()}</span>
+                      </div>
+                    </div>
+                    <span className={`status-pill pill-${item.status==='done'?'done':'pending'}`}>
+                      {item.status||'pending'}
+                    </span>
+                  </div>
+                ))}
+              </div>
+          }
+        </div>
+
+        {/* Deals */}
+        <div className="section">
+          <div className="section-header">
+            <span className="section-title">Deals <span className="count-badge">{deals.length}</span></span>
+            <button className="btn btn-ghost btn-sm" onClick={()=>setModal('deal')}>+ Add Deal</button>
+          </div>
+          {deals.length === 0
+            ? <EmptyCard icon="💰" text="No deals yet"/>
+            : <div className="card">
+                {deals.map(item => (
+                  <div className="item-row" key={item.id}>
+                    <div className="item-icon icon-deal">◈</div>
+                    <div className="item-body">
+                      <div className="item-title">{item.title}</div>
+                      <div className="item-meta">{item.stage} {item.closeDate && `· Close ${fmt(item.closeDate)}`}</div>
+                    </div>
+                    {item.value > 0 && <div className="deal-amount">{currency(item.value)}</div>}
+                    <span className={`status-pill pill-${item.status||'open'}`}>{item.status||'open'}</span>
+                  </div>
+                ))}
+              </div>
+          }
+        </div>
+      </>}
+
+      {/* Modals */}
+      {modal === 'contact' && <ContactModal companyId={company.id} onClose={()=>setModal(null)} onSaved={r=>{setContacts(p=>[...p,r]);setModal(null)}} toast={toast}/>}
+      {modal === 'interaction' && <InteractionModal companyId={company.id} contacts={contacts} onClose={()=>setModal(null)} onSaved={r=>{setInteractions(p=>[...p,r]);setModal(null)}} toast={toast}/>}
+      {modal === 'task' && <TaskModal companyId={company.id} contacts={contacts} onClose={()=>setModal(null)} onSaved={r=>{setTasks(p=>[...p,r]);setModal(null)}} toast={toast}/>}
+      {modal === 'deal' && <DealModal companyId={company.id} onClose={()=>setModal(null)} onSaved={r=>{setDeals(p=>[...p,r]);setModal(null)}} toast={toast}/>}
+    </div>
+  );
+}
+
+function EmptyCard({ icon, text }) {
+  return (
+    <div className="card" style={{textAlign:'center',padding:'22px',color:'var(--text-lo)',fontSize:'0.78rem'}}>
+      <div style={{fontSize:'1.4rem',marginBottom:'4px',opacity:0.35}}>{icon}</div>
+      {text}
+    </div>
+  );
+}
+
+// ── App ───────────────────────────────────────────────────────────────
+function App() {
+  const [companies, setCompanies] = useState([]);
+  const [selectedId, setSelectedId] = useState(null);
+  const [loadingCos, setLoadingCos] = useState(true);
+  const [showAddCo, setShowAddCo] = useState(false);
+  const toast = useToast();
+
+  useEffect(() => {
+    api.get('/api/companies')
+      .then(data => { setCompanies(data); if(data.length) setSelectedId(data[0].id); })
+      .catch(() => toast.show('Cannot connect to API server','error'))
+      .finally(() => setLoadingCos(false));
+  }, []);
+
+  const selected = companies.find(c => c.id === selectedId);
+
+  return (
+    <>
+      {/* Sidebar */}
+      <div className="sidebar">
+        <div className="sidebar-header">
+          <div className="logo">Nexus</div>
+          <div className="logo-sub">CRM Platform</div>
+        </div>
+
+        <div className="sidebar-section-label">Companies</div>
+
+        <div className="company-list">
+          {loadingCos && <div style={{padding:'12px 10px',color:'var(--text-lo)',fontSize:'0.75rem',display:'flex',alignItems:'center',gap:8}}><span className="spin"/>Loading…</div>}
+          {!loadingCos && companies.length === 0 &&
+            <div style={{padding:'12px 10px',color:'var(--text-lo)',fontSize:'0.75rem'}}>No companies yet</div>}
+          {companies.map(co => (
+            <div
+              key={co.id}
+              className={`company-item${co.id===selectedId?' active':''}`}
+              onClick={() => setSelectedId(co.id)}
+            >
+              <span className="co-dot"/>
+              <span className="co-name">{co.name}</span>
+            </div>
+          ))}
+        </div>
+
+        <div className="sidebar-footer">
+          <button className="btn-add-company" onClick={() => setShowAddCo(true)}>
+            <span>＋</span> Add Company
+          </button>
+        </div>
+      </div>
+
+      {/* Main */}
+      <div className="main">
+        {selected
+          ? <>
+              <div className="topbar">
+                <div>
+                  <div className="topbar-title">{selected.name}</div>
+                  <div className="topbar-sub">{selected.industry || 'Company'}</div>
+                </div>
+              </div>
+              <CompanyPanel key={selected.id} company={selected} toast={toast}/>
+            </>
+          : <div className="main-content">
+              <div className="empty-state">
+                <div className="empty-icon">🏢</div>
+                <div className="empty-title">No company selected</div>
+                <div className="empty-sub">Pick a company from the sidebar, or add one to get started.</div>
+              </div>
+            </div>
+        }
+      </div>
+
+      {showAddCo && <CompanyModal
+        toast={toast}
+        onClose={() => setShowAddCo(false)}
+        onSaved={co => {
+          setCompanies(p => [...p, co]);
+          setSelectedId(co.id);
+          setShowAddCo(false);
+        }}
+      />}
+
+      <Toast toast={toast.toast}/>
+    </>
+  );
+}
+
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>

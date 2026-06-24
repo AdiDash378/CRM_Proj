@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UserVault — CRUD Panel</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    /* ── Reset & Base ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg-base:      #06040f;
+      --bg-card:      rgba(255,255,255,0.04);
+      --bg-input:     rgba(255,255,255,0.06);
+      --border:       rgba(255,255,255,0.09);
+      --border-focus: rgba(160,110,255,0.55);
+      --accent:       #a06eff;
+      --accent-dim:   rgba(160,110,255,0.18);
+      --accent-glow:  rgba(160,110,255,0.35);
+      --text-hi:      #f0eaff;
+      --text-mid:     #a89ac0;
+      --text-lo:      #5c5175;
+      --danger:       #ff5f7e;
+      --danger-dim:   rgba(255,95,126,0.15);
+      --success:      #53d8a4;
+      --radius-sm:    8px;
+      --radius-md:    14px;
+      --radius-lg:    20px;
+      --shadow-card:  0 24px 60px rgba(0,0,0,0.55), 0 0 0 1px var(--border);
+      --transition:   0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    html { height: 100%; }
+
+    body {
+      min-height: 100%;
+      font-family: 'DM Mono', monospace;
+      background-color: var(--bg-base);
+      background-image:
+        radial-gradient(ellipse 70% 55% at 15% 0%, rgba(100,40,220,0.28) 0%, transparent 65%),
+        radial-gradient(ellipse 55% 45% at 85% 100%, rgba(180,60,255,0.18) 0%, transparent 60%),
+        radial-gradient(ellipse 40% 35% at 50% 50%, rgba(80,20,160,0.12) 0%, transparent 70%);
+      color: var(--text-hi);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 48px 20px 80px;
+      overflow-x: hidden;
+    }
+
+    /* subtle noise overlay */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.6;
+    }
+
+    /* ── Layout ── */
+    .wrapper {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 760px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    /* ── Header ── */
+    header {
+      display: flex;
+      align-items: baseline;
+      gap: 14px;
+      padding-bottom: 4px;
+    }
+
+    .logo {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 2rem;
+      letter-spacing: -0.03em;
+      background: linear-gradient(135deg, #c9a8ff 0%, #7c4dff 60%, #ff6bcb 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .tagline {
+      font-size: 0.72rem;
+      color: var(--text-lo);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    /* ── Card ── */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      padding: 28px 30px;
+      backdrop-filter: blur(12px);
+      animation: fadeUp 0.45s ease both;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(18px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .card-title {
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 0.85rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-title::before {
+      content: '';
+      display: block;
+      width: 4px;
+      height: 14px;
+      background: var(--accent);
+      border-radius: 2px;
+    }
+
+    /* ── Form ── */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .form-grid .full { grid-column: 1 / -1; }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    label {
+      font-size: 0.7rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-mid);
+    }
+
+    input, select {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text-hi);
+      font-family: 'DM Mono', monospace;
+      font-size: 0.88rem;
+      padding: 10px 14px;
+      transition: border-color var(--transition), box-shadow var(--transition), background var(--transition);
+      outline: none;
+      width: 100%;
+    }
+
+    input::placeholder { color: var(--text-lo); }
+
+    input:focus, select:focus {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px var(--accent-dim);
+      background: rgba(255,255,255,0.08);
+    }
+
+    input.error { border-color: var(--danger); box-shadow: 0 0 0 3px var(--danger-dim); }
+
+    .error-msg {
+      font-size: 0.67rem;
+      color: var(--danger);
+      letter-spacing: 0.04em;
+      min-height: 14px;
+    }
+
+    select option { background: #1a1030; color: var(--text-hi); }
+
+    /* ── Buttons ── */
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 18px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      font-family: 'Syne', sans-serif;
+      font-weight: 600;
+      font-size: 0.8rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 10px 22px;
+      cursor: pointer;
+      transition: transform var(--transition), box-shadow var(--transition), opacity var(--transition), background var(--transition);
+      position: relative;
+      overflow: hidden;
+    }
+      .danger-btn {
+  background: #3a1020;
+  color: #ff7a9c;
+  border: 1px solid #ff4d7a;
+  padding: 6px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 12px;
+  margin-left: auto;
+}
+
+    button:active { transform: scale(0.97); }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #8a4fff, #6020d0);
+      color: #fff;
+      box-shadow: 0 4px 18px rgba(100,40,200,0.35);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      box-shadow: 0 6px 24px rgba(130,60,255,0.55);
+      transform: translateY(-1px);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-mid);
+      border: 1px solid var(--border);
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      background: var(--bg-input);
+      color: var(--text-hi);
+      border-color: rgba(255,255,255,0.18);
+    }
+
+    /* ── Toast ── */
+    #toast {
+      position: fixed;
+      bottom: 32px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: rgba(30,20,50,0.95);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 22px;
+      font-size: 0.8rem;
+      letter-spacing: 0.04em;
+      color: var(--text-hi);
+      backdrop-filter: blur(16px);
+      box-shadow: 0 12px 40px rgba(0,0,0,0.5);
+      transition: transform 0.35s cubic-bezier(0.34,1.56,0.64,1), opacity 0.35s ease;
+      opacity: 0;
+      z-index: 100;
+      white-space: nowrap;
+    }
+
+    #toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+    #toast.success { border-color: rgba(83,216,164,0.4); color: var(--success); }
+    #toast.error   { border-color: rgba(255,95,126,0.4); color: var(--danger); }
+
+    /* ── Users Table ── */
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: var(--radius-md);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.83rem;
+    }
+
+    thead th {
+      text-align: left;
+      padding: 10px 14px;
+      font-family: 'Syne', sans-serif;
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-lo);
+      border-bottom: 1px solid var(--border);
+    }
+
+    tbody tr {
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+      transition: background var(--transition);
+    }
+
+    tbody tr:hover { background: rgba(160,110,255,0.06); }
+    tbody tr:last-child { border-bottom: none; }
+
+    td {
+      padding: 12px 14px;
+      color: var(--text-hi);
+      vertical-align: middle;
+    }
+
+    td .role-badge {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 0.68rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      font-weight: 500;
+    }
+
+    .role-admin  { background: rgba(160,110,255,0.2); color: #c09fff; border: 1px solid rgba(160,110,255,0.3); }
+    .role-editor { background: rgba(83,216,164,0.15); color: #7ef0c8; border: 1px solid rgba(83,216,164,0.3); }
+    .role-viewer { background: rgba(255,255,255,0.07); color: var(--text-mid); border: 1px solid var(--border); }
+
+    .action-cell { display: flex; gap: 8px; }
+
+    .btn-sm {
+      padding: 5px 13px;
+      font-size: 0.72rem;
+      border-radius: 6px;
+    }
+
+    .btn-edit {
+      background: rgba(160,110,255,0.15);
+      color: var(--accent);
+      border: 1px solid rgba(160,110,255,0.25);
+    }
+
+    .btn-edit:hover { background: rgba(160,110,255,0.28); }
+
+    .btn-delete {
+      background: var(--danger-dim);
+      color: var(--danger);
+      border: 1px solid rgba(255,95,126,0.25);
+    }
+
+    .btn-delete:hover { background: rgba(255,95,126,0.28); }
+
+    /* ── Empty State ── */
+    .empty {
+      text-align: center;
+      padding: 48px 20px;
+      color: var(--text-lo);
+      font-size: 0.82rem;
+      letter-spacing: 0.04em;
+    }
+
+    .empty-icon { font-size: 2.2rem; margin-bottom: 10px; opacity: 0.4; }
+
+    /* ── Loader ── */
+    .loader {
+      text-align: center;
+      padding: 36px;
+      color: var(--text-lo);
+      font-size: 0.78rem;
+      letter-spacing: 0.1em;
+    }
+
+    .spinner {
+      display: inline-block;
+      width: 20px; height: 20px;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      margin-bottom: 10px;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Edit mode indicator ── */
+    .edit-banner {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      background: var(--accent-dim);
+      border: 1px solid rgba(160,110,255,0.3);
+      border-radius: var(--radius-sm);
+      padding: 9px 14px;
+      font-size: 0.75rem;
+      color: var(--accent);
+      margin-bottom: 16px;
+      letter-spacing: 0.04em;
+    }
+
+    .edit-banner.visible { display: flex; }
+    .edit-banner-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: pulse 1.2s ease infinite; }
+
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+    /* ── Responsive ── */
+    @media (max-width: 520px) {
+      .form-grid { grid-template-columns: 1fr; }
+      .form-grid .full { grid-column: 1; }
+      .logo { font-size: 1.5rem; }
+    }
+  </style>
+</head>
+<body>
+<div class="wrapper">
+
+  <!-- Header -->
+  <header>
+    <span class="logo">UserVault</span>
+    <span class="tagline">CRUD Panel</span>
+  </header>
+
+  <!-- Form Card -->
+  <div class="card" style="animation-delay:0.05s">
+    <div class="card-title">Manage User</div>
+
+    <div class="edit-banner" id="editBanner">
+      <span class="edit-banner-dot"></span>
+      Editing user — changes will be saved on submit
+      <button class="btn-ghost btn-sm" style="margin-left:auto" onclick="cancelEdit()">Cancel</button>
+    </div>
+
+    <form id="userForm" novalidate>
+      <div class="form-grid">
+        <div class="field">
+          <label for="name">Full Name</label>
+          <input type="text" id="name" placeholder="Jane Smith" autocomplete="off" />
+          <span class="error-msg" id="nameErr"></span>
+        </div>
+        <div class="field">
+          <label for="email">Email Address</label>
+          <input type="email" id="email" placeholder="jane@acme.com" autocomplete="off" />
+          <span class="error-msg" id="emailErr"></span>
+        </div>
+        <div class="field full">
+          <label for="role">Role</label>
+          <select id="role">
+            <option value="">— Select a role —</option>
+            <option value="admin">Admin</option>
+            <option value="editor">Editor</option>
+            <option value="viewer">Viewer</option>
+          </select>
+          <span class="error-msg" id="roleErr"></span>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button type="submit" class="btn-primary" id="submitBtn">Create User</button>
+        <button type="button" class="btn-ghost" onclick="resetForm()">Clear</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Users List Card -->
+  <div class="card" style="animation-delay:0.12s">
+    <div class="card-title">Users</div>
+    <div id="userList"><div class="loader"><div class="spinner"></div><br/>Fetching users…</div></div>
+  </div>
+
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<script>
+  // ── Config ──────────────────────────────────────────────────────
+  const BASE = 'http://localhost:3000';
+  let editingId = null;
+
+  // ── Toast ────────────────────────────────────────────────────────
+  let toastTimer;
+  function showToast(msg, type = 'success') {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = `show ${type}`;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { t.className = ''; }, 3000);
+  }
+
+  // ── Validation ───────────────────────────────────────────────────
+  function validate() {
+    let ok = true;
+    const name  = document.getElementById('name').value.trim();
+    const email = document.getElementById('email').value.trim();
+    const role  = document.getElementById('role').value;
+
+    // reset
+    ['name','email','role'].forEach(f => {
+      document.getElementById(f).classList.remove('error');
+      document.getElementById(f + 'Err').textContent = '';
+    });
+
+    if (!name) {
+      setError('name', 'Name is required');
+      ok = false;
+    }
+
+    const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!email) {
+      setError('email', 'Email is required');
+      ok = false;
+    } else if (!emailRe.test(email)) {
+      setError('email', 'Enter a valid email');
+      ok = false;
+    }
+
+    if (!role) {
+      setError('role', 'Please select a role');
+      ok = false;
+    }
+
+    return ok;
+  }
+
+  function setError(field, msg) {
+    document.getElementById(field).classList.add('error');
+    document.getElementById(field + 'Err').textContent = msg;
+  }
+
+  // ── API helpers ──────────────────────────────────────────────────
+  async function apiFetch(path, options = {}) {
+    const res = await fetch(BASE + path, {
+      headers: { 'Content-Type': 'application/json' },
+      ...options
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.json();
+  }
+
+  // ── Fetch & Render Users ─────────────────────────────────────────
+  async function loadUsers() {
+    const container = document.getElementById('userList');
+    container.innerHTML = '<div class="loader"><div class="spinner"></div><br/>Fetching users…</div>';
+    try {
+      const users = await apiFetch('/users');
+      renderUsers(users);
+    } catch (err) {
+      container.innerHTML = `<div class="empty"><div class="empty-icon">⚠️</div>Could not connect to server.<br/><small>Make sure the API is running at ${BASE}</small></div>`;
+    }
+  }
+
+  function renderUsers(users) {
+    const container = document.getElementById('userList');
+    if (!users || users.length === 0) {
+      container.innerHTML = '<div class="empty"><div class="empty-icon">👤</div>No users yet — create one above.</div>';
+      return;
+    }
+
+    const rows = users.map(u => `
+      <tr>
+        <td>${escHtml(u.name)}</td>
+        <td>${escHtml(u.email)}</td>
+        <td><span class="role-badge role-${escHtml(u.role)}">${escHtml(u.role)}</span></td>
+        <td>
+          <div class="action-cell">
+            <button class="btn-ghost btn-sm btn-edit" onclick="startEdit(${u.id}, '${escAttr(u.name)}', '${escAttr(u.email)}', '${escAttr(u.role)}')">Edit</button>
+            <button class="btn-ghost btn-sm btn-delete" onclick="deleteUser(${u.id})">Delete</button>
+          </div>
+        </td>
+      </tr>
+    `).join('');
+
+    container.innerHTML = `
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th><th>Email</th><th>Role</th><th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>`;
+  }
+
+  // ── CRUD ─────────────────────────────────────────────────────────
+  document.getElementById('userForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!validate()) return;
+
+    const btn = document.getElementById('submitBtn');
+    btn.disabled = true;
+    btn.textContent = editingId ? 'Saving…' : 'Creating…';
+
+    const payload = {
+      name:  document.getElementById('name').value.trim(),
+      email: document.getElementById('email').value.trim(),
+      role:  document.getElementById('role').value
+    };
+
+    try {
+      if (editingId) {
+        await apiFetch(`/users/${editingId}`, { method: 'PUT', body: JSON.stringify(payload) });
+        showToast('User updated successfully', 'success');
+      } else {
+        await apiFetch('/users', { method: 'POST', body: JSON.stringify(payload) });
+        showToast('User created successfully', 'success');
+      }
+      resetForm();
+      loadUsers();
+    } catch (err) {
+      showToast('Request failed — check your API server', 'error');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = editingId ? 'Save Changes' : 'Create User';
+    }
+  });
+
+  async function deleteUser(id) {
+    if (!confirm('Delete this user? This action cannot be undone.')) return;
+    try {
+      await apiFetch(`/users/${id}`, { method: 'DELETE' });
+      showToast('User deleted', 'success');
+      loadUsers();
+    } catch (err) {
+      showToast('Delete failed', 'error');
+    }
+  }
+
+  function startEdit(id, name, email, role) {
+    editingId = id;
+    document.getElementById('name').value  = name;
+    document.getElementById('email').value = email;
+    document.getElementById('role').value  = role;
+    document.getElementById('editBanner').classList.add('visible');
+    document.getElementById('submitBtn').textContent = 'Save Changes';
+    document.getElementById('userForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  function cancelEdit() { resetForm(); }
+
+  function resetForm() {
+    editingId = null;
+    document.getElementById('userForm').reset();
+    ['name','email','role'].forEach(f => {
+      document.getElementById(f).classList.remove('error');
+      document.getElementById(f + 'Err').textContent = '';
+    });
+    document.getElementById('editBanner').classList.remove('visible');
+    document.getElementById('submitBtn').textContent = 'Create User';
+  }
+
+  // ── Utils ─────────────────────────────────────────────────────────
+  function escHtml(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+  function escAttr(s) {
+    return String(s).replace(/'/g,"\\'");
+  }
+
+  // ── Init ──────────────────────────────────────────────────────────
+  loadUsers();
+</script>
+</body>
+</html>
